@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Label Cek Barang</title>
+
+<!-- Memanggil Library html2canvas agar bisa mengubah HTML menjadi Gambar secara otomatis -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f0f0f0;
+    margin: 0;
+    padding: 15px;
+}
+
+.form-container {
+    max-width: 420px;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+h2 {
+    text-align: center;
+    margin-top: 0;
+}
+
+input, textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin-bottom: 12px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+textarea {
+    height: 150px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    font-size: 18px;
+    cursor: pointer;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+/* Mengisolasi area cetak agar tingginya benar-benar fleksibel murni */
+#printWrapper {
+    position: absolute;
+    left: -9999px; /* Disembunyikan dari layar biasa tapi tetap dirender sistem */
+    top: 0;
+}
+
+.label {
+    width: 80mm;
+    background: #fff;
+    border: 2px solid #000;
+    box-sizing: border-box;
+    padding: 0;
+}
+
+.judul {
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    border-bottom: 2px solid #000;
+    padding: 10px;
+}
+
+.section {
+    padding: 12px;
+}
+
+.kotak {
+    border: 2px solid #000;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 15px;
+    height: auto !important; /* Benar-benar auto tanpa batas */
+    min-height: 28px;
+    word-wrap: break-word;
+}
+
+.garis {
+    border-top: 3px dashed #000;
+    margin: 15px 0;
+}
+
+ul {
+    margin: 0;
+    padding-left: 22px;
+}
+
+li {
+    margin-bottom: 6px;
+    font-size: 16px;
+}
+
+#previewArea {
+    text-align: center;
+    margin-top: 20px;
+    display: none;
+}
+
+#previewArea img {
+    max-width: 100%;
+    border: 1px solid #ccc;
+}
+</style>
+</head>
+<body>
+
+<!-- Form Input -->
+<div id="inputArea" class="form-container">
+    <h2>LABEL BARANG FF</h2>
+    <input id="pembeli" placeholder="Nama Pembeli">
+    <input id="repack" placeholder="Nama Repack">
+    <textarea id="isi" placeholder="Satu barang setiap baris..."></textarea>
+    <button onclick="buatLabel()">BUAT & CETAK LABEL</button>
+</div>
+
+<!-- Area Khusus Pembuatan Gambar (Hidden dari Mata) -->
+<div id="printWrapper">
+    <div id="targetLabel" class="label">
+        <div class="judul">LABEL CEK BARANG</div>
+        <div class="section">
+            <b>NAMA PEMBELI :</b>
+            <div id="outPembeli" class="kotak"></div>
+            
+            <b>NAMA REPACK :</b>
+            <div id="outRepack" class="kotak"></div>
+            
+            <div class="garis"></div>
+            
+            <b>ISI :</b>
+            <div id="outIsi" class="kotak">
+                <ul id="listBarang"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Area Pratinjau Gambar yang Siap Diklik Kanan/Dicetak Aplikasi -->
+<div id="previewArea">
+    <h3>Label Berhasil Dibuat!</h3>
+    <p style="color: green; font-weight: bold;">Silakan klik tombol "Cetak" di aplikasi printer Anda pada gambar di bawah:</p>
+    <div id="imageContainer"></div>
+    <br>
+    <button onclick="lokasiSemula()" style="background: #6c757d;">KEMBALI INPUT</button>
+</div>
+
+<script>
+function buatLabel() {
+    let pembeli = document.getElementById("pembeli").value;
+    let repack = document.getElementById("repack").value;
+    let isi = document.getElementById("isi").value;
+
+    if(isi.trim() == "") {
+        alert("Isi barang tidak boleh kosong!");
+        return;
+    }
+
+    document.getElementById("outPembeli").innerText = pembeli;
+    document.getElementById("outRepack").innerText = repack;
+
+    let barang = isi.split("\n");
+    let listHtml = "";
+    for(let i = 0; i < barang.length; i++) {
+        if(barang[i].trim() != "") {
+            listHtml += "<li>" + barang[i] + "</li>";
+        }
+    }
+    document.getElementById("listBarang").innerHTML = listHtml;
+
+    // Proses konversi elemen HTML menjadi Gambar PNG utuh
+    setTimeout(() => {
+        let element = document.getElementById("targetLabel");
+        html2canvas(element, {
+            scale: 2, // Meningkatkan ketajaman tulisan thermal agar tidak pecah
+            backgroundColor: "#ffffff"
+        }).then(canvas => {
+            let imgData = canvas.toDataURL("image/png");
+            
+            // Tampilkan gambarnya di layar aplikasi RTPrinter
+            let imgElement = document.createElement("img");
+            imgElement.src = imgData;
+            
+            let container = document.getElementById("imageContainer");
+            container.innerHTML = "";
+            container.appendChild(imgElement);
+
+            document.getElementById("inputArea").style.display = "none";
+            document.getElementById("previewArea").style.display = "block";
+        });
+    }, 300);
+}
+
+function lokasiSemula() {
+    document.getElementById("inputArea").style.display = "block";
+    document.getElementById("previewArea").style.display = "none";
+}
+</script>
+
+</body>
+</html>
